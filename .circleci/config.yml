@@ -60,6 +60,9 @@ jobs:
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
       BUILD_CCACHE: "ON"
       BUILD_PCH: "OFF"
+      # CPack's DragNDrop generator relies on Finder AppleScript, which times
+      # out on headless CircleCI macOS VMs; build the portable zip directly.
+      CREATE_DMG: "0"
     steps:
       - checkout
       - run:
