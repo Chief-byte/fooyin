@@ -79,11 +79,16 @@ CdDriveInfo driveInfo(CdIo_t* cdio, const QString& device)
         revision = QString::fromLatin1(hardware.psz_revision).trimmed();
     }
 
+#if !defined(Q_OS_MACOS)
+    // libcdio 2.4.0's macOS get_drive_cap stores 8-byte CFNumber values into
+    // overlapping 4-byte stack slots and corrupts callee-saved registers, so
+    // skip the capability probe on macOS.
     cdio_drive_read_cap_t readCapabilities{};
     cdio_drive_write_cap_t writeCapabilities{};
     cdio_drive_misc_cap_t miscCapabilities{};
     cdio_get_drive_cap(cdio, &readCapabilities, &writeCapabilities, &miscCapabilities);
     supportsSpeedLimit = miscCapabilities & CDIO_DRIVE_CAP_MISC_SELECT_SPEED;
+#endif
 
     const QString label = QStringList{vendor, model}.join(u' ').simplified();
     return {.id                 = device,
