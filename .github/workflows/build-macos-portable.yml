@@ -2,6 +2,12 @@ name: Build macOS Portable
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Runner label override (empty = macos-15 / Sequoia arm64)'
+        required: false
+        type: string
+        default: ''
   push:
     branches:
       - macos-cdda-portable
@@ -19,3 +25,4 @@ jobs:
     uses: ./.github/workflows/build-macos.yml
     with:
       version_suffix: -cdda-portable
+      runner_label: ${{ inputs.runner || '' }}
