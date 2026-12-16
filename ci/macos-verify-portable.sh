@@ -17,8 +17,18 @@ while IFS= read -r -d '' binary; do
     continue
   fi
 
+  own_id=""
+  if own_id_dump=$(otool -D "${binary}" 2>/dev/null); then
+    own_id=$(printf '%s\n' "${own_id_dump}" | tail -n +2 | head -n 1)
+  fi
+
   while IFS= read -r line; do
     dependency=$(awk '{print $1}' <<<"${line}")
+    # otool -L lists a dylib/framework's own LC_ID_DYLIB first; that is not a
+    # dependency on an external file.
+    if [ -n "${own_id}" ] && [ "${dependency}" = "${own_id}" ]; then
+      continue
+    fi
     case "${dependency}" in
       /System/*|/usr/lib/*|/Library/Apple/*|@rpath/*|@loader_path/*|@executable_path/*)
         ;;

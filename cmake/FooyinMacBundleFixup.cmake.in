@@ -82,6 +82,15 @@ if(NOT icu_i18n_fixup_result EQUAL 0)
 endif()
 
 execute_process(
+    COMMAND /bin/bash "@CMAKE_CURRENT_SOURCE_DIR@/cmake/macos-clean-rpaths.sh" "${APP_BUNDLE_DIR}"
+    RESULT_VARIABLE rpath_cleanup_result
+    ERROR_VARIABLE rpath_cleanup_error
+)
+if(NOT rpath_cleanup_result EQUAL 0)
+    message(FATAL_ERROR "Failed to clean non-portable rpaths: ${rpath_cleanup_error}")
+endif()
+
+execute_process(
     COMMAND /usr/bin/codesign --force --deep --sign - "${APP_BUNDLE_DIR}"
     RESULT_VARIABLE codesign_result
     ERROR_VARIABLE codesign_error
