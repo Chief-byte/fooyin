@@ -59,7 +59,8 @@ bool isMountedAudioCd(const QString& diskDevice)
             continue;
         }
         const QByteArray source{mounts[i].f_mntfromname};
-        if(source == disk || source.startsWith(disk + 's')) {
+        if(source == disk
+           || (source.size() == disk.size() + 1 && source.startsWith(disk) && source.back() == 's')) {
             return true;
         }
     }
