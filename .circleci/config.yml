@@ -49,7 +49,33 @@ jobs:
                  -o -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' \) \
               -print0 | xargs -0 clang-format --dry-run --Werror
 
+  # Native macOS arm64 (Apple Silicon) portable build on CircleCI's hosted
+  # macOS executor. Produces fooyin.app with all third-party libraries bundled.
+  macos-portable:
+    macos:
+      xcode: 16.4.0
+    resource_class: m4pro.medium
+    environment:
+      FOOYIN_VERSION_SUFFIX: -cdda-portable
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      BUILD_CCACHE: "ON"
+      BUILD_PCH: "OFF"
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies (Homebrew)
+          command: ./ci/macos-depends.sh
+          no_output_timeout: 60m
+      - run:
+          name: Build portable macOS app
+          command: ./ci/macos-build.sh
+          no_output_timeout: 60m
+      - store_artifacts:
+          path: dmg
+          destination: macos-arm64
+
 workflows:
   main:
     jobs:
       - build-and-test
+      - macos-portable
