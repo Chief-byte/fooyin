@@ -30,7 +30,7 @@ using namespace Qt::StringLiterals;
 
 namespace Fooyin::Cdda {
 namespace {
-constexpr double Pi = 3.14159265358979323846;
+constexpr double Pi       = 3.14159265358979323846;
 constexpr int TestSectors = 8;
 
 QByteArray sinePcm(int firstSector, int count, bool byteSwapped)
@@ -41,7 +41,7 @@ QByteArray sinePcm(int firstSector, int count, bool byteSwapped)
     for(int sector{firstSector}; sector < firstSector + count; ++sector) {
         for(int frame{0}; frame < FramesPerSector; ++frame) {
             const auto absoluteFrame = (static_cast<uint64_t>(sector) * FramesPerSector) + static_cast<uint64_t>(frame);
-            const auto value = static_cast<int16_t>(
+            const auto value         = static_cast<int16_t>(
                 std::lround(12000.0 * std::sin(2.0 * Pi * 440.0 * static_cast<double>(absoluteFrame) / 44100.0)));
             for(int channel{0}; channel < 2; ++channel) {
                 std::memcpy(out, &value, sizeof(value));
@@ -106,7 +106,7 @@ public:
 
     std::expected<CdSectorRead, CdError> readAudioSectors(int /*firstSector*/, int count) override
     {
-        return CdSectorRead{.pcm = QByteArray(static_cast<qsizetype>(count) * BytesPerSector, '\0'),
+        return CdSectorRead{.pcm         = QByteArray(static_cast<qsizetype>(count) * BytesPerSector, '\0'),
                             .sectorsRead = count};
     }
 };

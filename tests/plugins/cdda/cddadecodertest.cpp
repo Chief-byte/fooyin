@@ -191,8 +191,7 @@ QByteArray sinePcm(int firstSector, int count)
         for(int frame{0}; frame < FramesPerSector; ++frame) {
             const auto absoluteFrame = (static_cast<uint64_t>(sector) * FramesPerSector) + static_cast<uint64_t>(frame);
             const double seconds     = static_cast<double>(absoluteFrame) / 44100.0;
-            const auto value
-                = static_cast<int16_t>(std::lround(12000.0 * std::sin(2.0 * Pi * 440.0 * seconds)));
+            const auto value = static_cast<int16_t>(std::lround(12000.0 * std::sin(2.0 * Pi * 440.0 * seconds)));
             for(int channel{0}; channel < 2; ++channel) {
                 std::memcpy(out, &value, sizeof(value));
                 out += sizeof(value);
@@ -430,7 +429,9 @@ TEST(CddaDecoderTest, PropagatesExtractionWarningsOnce)
 TEST(CddaDecoderTest, AutoDetectsAndCorrectsByteSwappedDiscAudio)
 {
     DecoderFixture fixture;
-    fixture.state->pcmFactory = [](int firstSector, int count) { return expectedPcm(firstSector, count, true); };
+    fixture.state->pcmFactory = [](int firstSector, int count) {
+        return expectedPcm(firstSector, count, true);
+    };
     ASSERT_TRUE(fixture.init(0));
 
     const QByteArray expected = expectedPcm(2, 2, false).left(4096);
@@ -447,7 +448,9 @@ TEST(CddaDecoderTest, AutoDetectsAndCorrectsByteSwappedDiscAudio)
 TEST(CddaDecoderTest, PreservesNativeEndianDiscAudio)
 {
     DecoderFixture fixture;
-    fixture.state->pcmFactory = [](int firstSector, int count) { return expectedPcm(firstSector, count, false); };
+    fixture.state->pcmFactory = [](int firstSector, int count) {
+        return expectedPcm(firstSector, count, false);
+    };
     ASSERT_TRUE(fixture.init(0));
 
     const QByteArray expected = expectedPcm(2, 2, false).left(4096);

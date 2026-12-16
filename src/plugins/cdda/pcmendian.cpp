@@ -103,10 +103,8 @@ PcmEndianAnalysis analysePcmEndianness(const QByteArray& pcm)
         const int16_t swapped      = readSwapped(data + byteOffset);
         const int channel          = static_cast<int>(sample % 2);
 
-        analysis.nativeDifference
-            += std::abs(static_cast<int>(native) - static_cast<int>(previousNative[channel]));
-        analysis.swappedDifference
-            += std::abs(static_cast<int>(swapped) - static_cast<int>(previousSwapped[channel]));
+        analysis.nativeDifference += std::abs(static_cast<int>(native) - static_cast<int>(previousNative[channel]));
+        analysis.swappedDifference += std::abs(static_cast<int>(swapped) - static_cast<int>(previousSwapped[channel]));
         analysis.signalEnergy += std::abs(static_cast<int>(native));
 
         previousNative[channel]  = native;
@@ -118,7 +116,7 @@ PcmEndianAnalysis analysePcmEndianness(const QByteArray& pcm)
 
 void swapPcmBytes(QByteArray& pcm) noexcept
 {
-    char* data = pcm.data();
+    char* data      = pcm.data();
     const auto size = pcm.size();
     for(qsizetype index = 0; index + 1 < size; index += 2) {
         std::swap(data[index], data[index + 1]);
@@ -137,8 +135,7 @@ std::optional<PcmEndianness> preferredPcmEndianness(const PcmEndianAnalysis& ana
        && confidenceRatio(analysis) < MinimumConfidence) {
         return {};
     }
-    return analysis.swappedDifference < analysis.nativeDifference ? PcmEndianness::ByteSwapped
-                                                                 : PcmEndianness::Native;
+    return analysis.swappedDifference < analysis.nativeDifference ? PcmEndianness::ByteSwapped : PcmEndianness::Native;
 }
 
 std::optional<PcmEndianness> pcmEndiannessOverride()
@@ -188,11 +185,9 @@ PcmEndianDetection detectDiscPcmEndianness(CdDriveSession& session, const CdToc&
             if(static_cast<int>(windows.size()) >= MaximumProbeWindows) {
                 break;
             }
-            const int sector
-                = track.firstSector + static_cast<int>(static_cast<double>(length - sectors) * fraction);
-            const bool duplicate = std::ranges::any_of(windows, [sector](const ProbeWindow& window) {
-                return window.sector == sector;
-            });
+            const int sector = track.firstSector + static_cast<int>(static_cast<double>(length - sectors) * fraction);
+            const bool duplicate
+                = std::ranges::any_of(windows, [sector](const ProbeWindow& window) { return window.sector == sector; });
             if(!duplicate) {
                 windows.push_back({.sector = sector, .sectors = sectors});
             }

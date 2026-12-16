@@ -41,6 +41,9 @@
     <key>NSHighResolutionCapable</key>
     <true/>
 
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>fooyin needs access to optical drives to play and rip audio CDs.</string>
+
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
 

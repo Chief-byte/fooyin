@@ -29,6 +29,7 @@
 #include <cdio/read.h>
 
 #include <atomic>
+#include <cerrno>
 #include <optional>
 
 using namespace Qt::StringLiterals;
@@ -265,11 +266,19 @@ std::expected<CdDriveBackend::OpenedDrive, CdError> LibcdioDriveBackend::open(co
     }
 
     const QByteArray device = driveId.toLocal8Bit();
+    errno                   = 0;
     CdIo_t* cdio            = cdio_open(device.constData(), DRIVER_UNKNOWN);
     if(!cdio) {
+        const int platformError = errno;
+        if(platformError == EACCES || platformError == EPERM) {
+            return std::unexpected{
+                driveError(CdDriveError::AccessDenied, platformError,
+                           tr("Permission denied accessing optical drive %1").arg(driveId),
+                           tr("Grant fooyin Full Disk Access in System Settings > Privacy & Security."))};
+        }
         return std::unexpected{CdError{.code         = CdDriveError::Unsupported,
                                        .message      = tr("The selected optical drive is unavailable: %1").arg(driveId),
-                                       .platformCode = 0}};
+                                       .platformCode = platformError}};
     }
     return OpenedDrive{.drive   = driveInfo(cdio, driveId),
                        .session = std::make_unique<LibcdioDriveSession>(cdio, driveId)};

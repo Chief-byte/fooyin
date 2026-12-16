@@ -120,15 +120,15 @@ std::optional<AudioFormat> CddaDecoder::init(const AudioSource& source, const Tr
         return {};
     }
 
-    m_discId           = *discId;
-    m_observedDriveId  = observation->drive.id;
-    m_toc              = *observation->toc;
-    m_track            = *tocTrack;
-    m_subsong          = track.subsong();
-    m_nextSector       = m_track.firstSector;
-    m_nextLogicalFrame = 0;
-    m_consumedFrames   = 0;
-    m_forConversion    = options.testFlag(ForConversion);
+    m_discId            = *discId;
+    m_observedDriveId   = observation->drive.id;
+    m_toc               = *observation->toc;
+    m_track             = *tocTrack;
+    m_subsong           = track.subsong();
+    m_nextSector        = m_track.firstSector;
+    m_nextLogicalFrame  = 0;
+    m_consumedFrames    = 0;
+    m_forConversion     = options.testFlag(ForConversion);
     m_pcmEndianResolved = false;
     m_swapPcm           = false;
     m_initialised       = true;
@@ -149,7 +149,7 @@ void CddaDecoder::stop()
     m_nextLogicalFrame = 0;
     m_consumedFrames   = 0;
     m_buffer.clear();
-    m_bufferPosition   = 0;
+    m_bufferPosition    = 0;
     m_initialised       = false;
     m_readFailed        = false;
     m_forConversion     = false;
@@ -430,8 +430,8 @@ void CddaDecoder::resolvePcmEndianness()
         return;
     }
 
-    const PcmEndianDetection detection = detectDiscPcmEndianness(
-        *m_lease->session(), m_toc, [this] { return abortToken().stop_requested(); });
+    const PcmEndianDetection detection
+        = detectDiscPcmEndianness(*m_lease->session(), m_toc, [this] { return abortToken().stop_requested(); });
     m_swapPcm = detection.endianness == PcmEndianness::ByteSwapped;
     m_driveManager->setPcmByteSwap(m_discId, driveId, m_swapPcm);
 
