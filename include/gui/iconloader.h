@@ -41,6 +41,7 @@ enum class ApplicationIconOption : uint8_t
     Typographic = 0,
     Dragon      = 1,
     Custom      = 2,
+    MacOS       = 3,
 };
 
 /*!

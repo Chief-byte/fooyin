@@ -170,10 +170,16 @@ QIcon applicationIcon()
     }
 
     QIcon icon;
+#ifdef Q_OS_MACOS
+    for(const int size : {16, 22, 32, 48, 64, 128, 256, 512}) {
+        icon.addFile(u":/icons/macos/icon_%1.png"_s.arg(size), QSize{size, size});
+    }
+#else
     const QString suffix = state.option == ApplicationIconOption::Typographic ? u"-typographic"_s : QString{};
     for(const int size : {16, 22, 32, 48, 64, 128, 256, 512}) {
         icon.addFile(u":/icons/%1-fooyin%2.png"_s.arg(size).arg(suffix), QSize{size, size});
     }
+#endif
     return icon;
 }
 

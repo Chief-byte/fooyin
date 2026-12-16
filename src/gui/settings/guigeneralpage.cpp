@@ -170,10 +170,15 @@ GuiGeneralPageWidget::GuiGeneralPageWidget(LayoutProvider* layoutProvider, Edita
     iconThemeBoxLayout->addWidget(m_systemTheme, row++, 0, 1, 2);
     iconThemeBoxLayout->setColumnStretch(2, 1);
 
+#ifdef Q_OS_MACOS
+    m_applicationIcon->addItem(QIcon{u":/icons/macos/icon_32.png"_s}, tr("macOS"),
+                               static_cast<int>(Gui::ApplicationIconOption::MacOS));
+#else
     m_applicationIcon->addItem(QIcon{u":/icons/32-fooyin.png"_s}, tr("Dragon"),
                                static_cast<int>(Gui::ApplicationIconOption::Dragon));
     m_applicationIcon->addItem(QIcon{u":/icons/32-fooyin-typographic.png"_s}, tr("Typographic"),
                                static_cast<int>(Gui::ApplicationIconOption::Typographic));
+#endif
 
     iconThemeBoxLayout->addWidget(new QLabel(tr("Application icon") + u":"_s, iconThemeBox), 0, 3);
     iconThemeBoxLayout->addWidget(m_applicationIcon, 0, 4, 1, 2);

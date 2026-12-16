@@ -8,6 +8,14 @@
         <file>icons/128-fooyin.png</file>
         <file>icons/256-fooyin.png</file>
         <file>icons/512-fooyin.png</file>
+        <file>icons/macos/icon_16.png</file>
+        <file>icons/macos/icon_22.png</file>
+        <file>icons/macos/icon_32.png</file>
+        <file>icons/macos/icon_48.png</file>
+        <file>icons/macos/icon_64.png</file>
+        <file>icons/macos/icon_128.png</file>
+        <file>icons/macos/icon_256.png</file>
+        <file>icons/macos/icon_512.png</file>
         <file>icons/16-fooyin-typographic.png</file>
         <file>icons/22-fooyin-typographic.png</file>
         <file>icons/32-fooyin-typographic.png</file>
