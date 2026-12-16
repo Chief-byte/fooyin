@@ -30,6 +30,22 @@ while IFS= read -r -d '' binary; do
       continue
     fi
     case "${dependency}" in
+      @loader_path/*)
+        resolved_dependency="$(dirname "${binary}")/${dependency#@loader_path/}"
+        if [ ! -e "${resolved_dependency}" ]; then
+          echo "error: missing bundled dependency: ${binary#${APP}/} -> ${dependency}" >&2
+          fail=1
+        fi
+        ;;
+      @executable_path/*)
+        resolved_dependency="${APP}/Contents/MacOS/${dependency#@executable_path/}"
+        if [ ! -e "${resolved_dependency}" ]; then
+          echo "error: missing bundled dependency: ${binary#${APP}/} -> ${dependency}" >&2
+          fail=1
+        fi
+        ;;
+    esac
+    case "${dependency}" in
       /System/*|/usr/lib/*|/Library/Apple/*|@rpath/*|@loader_path/*|@executable_path/*)
         ;;
       *)
@@ -51,6 +67,13 @@ while IFS= read -r -d '' binary; do
   done < <(otool -l "${binary}" | awk '/cmd LC_RPATH/ { in_rpath=1 } in_rpath && / path / { print $2; in_rpath=0 }')
 done < <(find "${APP}" -type f -print0)
 
+while IFS= read -r -d '' link; do
+  if [ ! -e "${link}" ]; then
+    echo "error: dangling symlink in bundle: ${link#${APP}/}" >&2
+    fail=1
+  fi
+done < <(find "${APP}" -type l -print0)
+
 if ! find "${APP}/Contents/PlugIns" -maxdepth 1 -type f -name '*cdda*' | grep -q .; then
   echo "error: Audio CD plugin (cdda) is missing from Contents/PlugIns" >&2
   fail=1
@@ -62,6 +85,14 @@ for lib in libcdio libcdio_cdda libcdio_paranoia; do
     fail=1
   fi
 done
+
+SDL2_LIBRARY="$(find "${APP}/Contents/Frameworks" -maxdepth 1 -type f -name 'libSDL2*.dylib' -print -quit)"
+if [ -f "${APP}/Contents/PlugIns/fyplugin_sdl.so" ] && [ -n "${SDL2_LIBRARY}" ] && LC_ALL=C grep -aq 'sdl2-compat' "${SDL2_LIBRARY}"; then
+  if [ ! -e "${APP}/Contents/Frameworks/libSDL3.dylib" ]; then
+    echo "error: sdl2-compat is bundled but its runtime dependency libSDL3.dylib is missing" >&2
+    fail=1
+  fi
+fi
 
 if ! find "${APP}/Contents/PlugIns" -type f -path '*sqldrivers*' -name '*qsqlite*' | grep -q .; then
   echo "error: Qt SQLite driver plugin is missing from the bundle" >&2

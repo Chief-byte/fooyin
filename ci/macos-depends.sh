@@ -19,8 +19,9 @@ brew install \
     mpg123 \
     opusfile \
     libvorbis \
-    icu4c@78 \
+    icu4c \
     sdl2 \
+    sdl3 \
     libopenmpt \
     game-music-emu \
     libarchive \

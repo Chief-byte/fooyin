@@ -10,6 +10,7 @@ set(PLUGINS_DIR "${APP_BUNDLE_DIR}/Contents/PlugIns")
 set(ICU_UC_BUNDLE_NAME "@FOOYIN_ICU_UC_LIBRARY_NAME@")
 set(ICU_I18N_BUNDLE_NAME "@FOOYIN_ICU_I18N_LIBRARY_NAME@")
 set(ICU_DATA_BUNDLE_NAME "@FOOYIN_ICU_DATA_LIBRARY_NAME@")
+set(SDL3_BUNDLE_NAME "libSDL3.dylib")
 
 file(MAKE_DIRECTORY "${FRAMEWORKS_DIR}")
 
@@ -28,11 +29,11 @@ if(NOT macdeployqt_result EQUAL 0)
     message(FATAL_ERROR "macdeployqt failed with exit code ${macdeployqt_result}")
 endif()
 
-function(copy_icu_library source_path dest_name install_name)
+function(copy_bundled_dylib source_path dest_name install_name)
     set(dest_path "${FRAMEWORKS_DIR}/${dest_name}")
     file(REMOVE "${dest_path}")
     if(NOT EXISTS "${source_path}")
-        message(FATAL_ERROR "ICU source does not exist: ${source_path}")
+        message(FATAL_ERROR "Bundled library source does not exist: ${source_path}")
     endif()
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E copy "${source_path}" "${dest_path}"
@@ -56,9 +57,26 @@ function(copy_icu_library source_path dest_name install_name)
     endif()
 endfunction()
 
-copy_icu_library("@FOOYIN_ICU_DATA_LIBRARY_REALPATH@" "${ICU_DATA_BUNDLE_NAME}" "${ICU_DATA_BUNDLE_NAME}")
-copy_icu_library("@FOOYIN_ICU_UC_LIBRARY_REALPATH@" "${ICU_UC_BUNDLE_NAME}" "${ICU_UC_BUNDLE_NAME}")
-copy_icu_library("@FOOYIN_ICU_I18N_LIBRARY_REALPATH@" "${ICU_I18N_BUNDLE_NAME}" "${ICU_I18N_BUNDLE_NAME}")
+copy_bundled_dylib("@FOOYIN_ICU_DATA_LIBRARY_REALPATH@" "${ICU_DATA_BUNDLE_NAME}" "${ICU_DATA_BUNDLE_NAME}")
+copy_bundled_dylib("@FOOYIN_ICU_UC_LIBRARY_REALPATH@" "${ICU_UC_BUNDLE_NAME}" "${ICU_UC_BUNDLE_NAME}")
+copy_bundled_dylib("@FOOYIN_ICU_I18N_LIBRARY_REALPATH@" "${ICU_I18N_BUNDLE_NAME}" "${ICU_I18N_BUNDLE_NAME}")
+
+# Remove stale unversioned ICU copies that macdeployqt may have left behind;
+# everything must reference the canonical versioned SONAMEs copied above.
+foreach(_stale_icu_name libicuuc.dylib libicui18n.dylib libicudata.dylib)
+    if(NOT "${_stale_icu_name}" STREQUAL "${ICU_UC_BUNDLE_NAME}"
+       AND NOT "${_stale_icu_name}" STREQUAL "${ICU_I18N_BUNDLE_NAME}"
+       AND NOT "${_stale_icu_name}" STREQUAL "${ICU_DATA_BUNDLE_NAME}")
+        file(REMOVE "${FRAMEWORKS_DIR}/${_stale_icu_name}")
+    endif()
+endforeach()
+
+# Homebrew's sdl2 is sdl2-compat, which dlopens SDL3 at runtime. macdeployqt
+# cannot see dlopen dependencies, so bundle SDL3 next to libSDL2 explicitly
+# under the name sdl2-compat searches for (@loader_path/libSDL3.dylib).
+if(NOT "@FOOYIN_MACOS_SDL3_LIBRARY@" STREQUAL "" AND EXISTS "@FOOYIN_MACOS_SDL3_LIBRARY@")
+    copy_bundled_dylib("@FOOYIN_MACOS_SDL3_LIBRARY@" "${SDL3_BUNDLE_NAME}" "${SDL3_BUNDLE_NAME}")
+endif()
 
 execute_process(
     COMMAND

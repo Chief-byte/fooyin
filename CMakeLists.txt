@@ -459,6 +459,29 @@ if(APPLE)
     if(NOT MACDEPLOYQT_EXECUTABLE)
         message(FATAL_ERROR "macdeployqt not found")
     endif()
+    find_library(
+        FOOYIN_MACOS_SDL3_LIBRARY
+        NAMES SDL3 sdl3
+        HINTS /opt/homebrew/opt/sdl3/lib /usr/local/opt/sdl3/lib
+    )
+    if(NOT FOOYIN_MACOS_SDL3_LIBRARY OR NOT EXISTS "${FOOYIN_MACOS_SDL3_LIBRARY}")
+        find_program(_fooyin_brew_executable brew HINTS /opt/homebrew/bin /usr/local/bin)
+        if(_fooyin_brew_executable)
+            execute_process(
+                COMMAND "${_fooyin_brew_executable}" --prefix sdl3
+                OUTPUT_VARIABLE _fooyin_sdl3_prefix
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+                RESULT_VARIABLE _fooyin_sdl3_result
+                ERROR_QUIET
+            )
+            if(_fooyin_sdl3_result EQUAL 0 AND EXISTS "${_fooyin_sdl3_prefix}/lib/libSDL3.dylib")
+                set(FOOYIN_MACOS_SDL3_LIBRARY "${_fooyin_sdl3_prefix}/lib/libSDL3.dylib")
+            endif()
+        endif()
+    endif()
+    if(FOOYIN_MACOS_SDL3_LIBRARY AND NOT EXISTS "${FOOYIN_MACOS_SDL3_LIBRARY}")
+        set(FOOYIN_MACOS_SDL3_LIBRARY "")
+    endif()
     configure_file(
         "${CMAKE_CURRENT_SOURCE_DIR}/cmake/FooyinMacBundleFixup.cmake.in"
         "${CMAKE_CURRENT_BINARY_DIR}/cmake/FooyinMacBundleFixup.cmake"
