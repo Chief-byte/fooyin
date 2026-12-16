@@ -100,6 +100,11 @@ bool isRemoteUrl(const QUrl& url)
     return url.isValid() && !url.host().isEmpty() && (url.scheme() == u"http" || url.scheme() == u"https");
 }
 
+bool isAudioCdUrl(const QUrl& url)
+{
+    return url.isValid() && url.scheme().compare(u"cdda"_s, Qt::CaseInsensitive) == 0;
+}
+
 std::optional<CommandLine::RepeatMode> parseRepeatMode(const QStringView value)
 {
     if(value == u"off") {
@@ -508,7 +513,7 @@ CommandLine::ParseResult CommandLine::parse()
         if(fileInfo.exists()) {
             m_files.append(QUrl::fromLocalFile(fileInfo.canonicalFilePath()));
         }
-        else if(isRemoteUrl(url)) {
+        else if(isRemoteUrl(url) || isAudioCdUrl(url)) {
             m_files.append(url);
         }
         else {

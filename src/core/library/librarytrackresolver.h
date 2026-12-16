@@ -68,6 +68,7 @@ public:
                                    const QString& filepath, std::stop_token token);
     [[nodiscard]] TrackList readTracks(const QString& filepath);
     Track readUrlTrack(const Track& track);
+    [[nodiscard]] TrackList readSchemeTracks(const QString& filepath);
     [[nodiscard]] TrackList readPlaylist(const QString& filepath);
     [[nodiscard]] TrackList readPlaylist(const QUrl& url);
     [[nodiscard]] TrackList readPlaylistTracks(const QString& path);

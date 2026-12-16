@@ -7,11 +7,6 @@ endif()
 file(REMOVE_RECURSE "${ICONSET_DIR}")
 file(MAKE_DIRECTORY "${ICONSET_DIR}")
 
-function(copy_icon source_name dest_name)
-    file(COPY "${SOURCE_DIR}/${source_name}" DESTINATION "${ICONSET_DIR}")
-    file(RENAME "${ICONSET_DIR}/${source_name}" "${ICONSET_DIR}/${dest_name}")
-endfunction()
-
 function(resize_icon source_name dest_name size)
     execute_process(
         COMMAND sips -z "${size}" "${size}" "${SOURCE_DIR}/${source_name}" --out "${ICONSET_DIR}/${dest_name}"
@@ -24,16 +19,19 @@ function(resize_icon source_name dest_name size)
     endif()
 endfunction()
 
-copy_icon("16-fooyin.png" "icon_16x16.png")
-copy_icon("32-fooyin.png" "icon_16x16@2x.png")
-copy_icon("32-fooyin.png" "icon_32x32.png")
-copy_icon("64-fooyin.png" "icon_32x32@2x.png")
-copy_icon("128-fooyin.png" "icon_128x128.png")
-copy_icon("256-fooyin.png" "icon_128x128@2x.png")
-copy_icon("256-fooyin.png" "icon_256x256.png")
-copy_icon("512-fooyin.png" "icon_256x256@2x.png")
-copy_icon("512-fooyin.png" "icon_512x512.png")
-resize_icon("512-fooyin.png" "icon_512x512@2x.png" 1024)
+# macOS Big Sur+ icon: 1024px master on the Apple icon grid (824px continuous
+# rounded square). All iconset sizes are scaled down from it.
+set(MASTER_ICON "macos/fooyin-1024.png")
+resize_icon("${MASTER_ICON}" "icon_16x16.png" 16)
+resize_icon("${MASTER_ICON}" "icon_16x16@2x.png" 32)
+resize_icon("${MASTER_ICON}" "icon_32x32.png" 32)
+resize_icon("${MASTER_ICON}" "icon_32x32@2x.png" 64)
+resize_icon("${MASTER_ICON}" "icon_128x128.png" 128)
+resize_icon("${MASTER_ICON}" "icon_128x128@2x.png" 256)
+resize_icon("${MASTER_ICON}" "icon_256x256.png" 256)
+resize_icon("${MASTER_ICON}" "icon_256x256@2x.png" 512)
+resize_icon("${MASTER_ICON}" "icon_512x512.png" 512)
+resize_icon("${MASTER_ICON}" "icon_512x512@2x.png" 1024)
 
 execute_process(
     COMMAND iconutil -c icns "${ICONSET_DIR}" -o "${OUTPUT_ICNS}"

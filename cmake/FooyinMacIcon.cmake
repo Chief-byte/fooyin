@@ -13,12 +13,7 @@ function(fooyin_setup_macos_icon target)
             -DSOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/icons" -P
             "${CMAKE_CURRENT_SOURCE_DIR}/cmake/FooyinGenerateIcns.cmake"
         DEPENDS
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/16-fooyin.png"
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/32-fooyin.png"
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/64-fooyin.png"
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/128-fooyin.png"
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/256-fooyin.png"
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/512-fooyin.png"
+            "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/macos/fooyin-1024.png"
     )
 
     add_custom_target(fooyin_macos_icon DEPENDS "${_fooyin_macos_icns}")

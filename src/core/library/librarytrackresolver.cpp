@@ -167,6 +167,40 @@ TrackList LibraryTrackResolver::readTrackFile(AudioLoader* audioLoader,
     return tracks;
 }
 
+TrackList LibraryTrackResolver::readSchemeTracks(const QString& filepath)
+{
+    if(m_readCancellationToken.stop_requested()) {
+        return {};
+    }
+
+    const Track track{filepath, m_metadataStore};
+
+    auto loadedReader = m_audioLoader->loadReaderForTrack(track, m_readCancellationToken);
+    if(!loadedReader.reader) {
+        qCDebug(LIB_SCANNER) << "Unsupported URL:" << filepath;
+        return {};
+    }
+
+    TrackList tracks;
+    const AudioSource source{loadedReader.input.source};
+    const int subsongCount = std::max(loadedReader.reader->subsongCount(), 1);
+
+    for(int subIndex{0}; subIndex < subsongCount; ++subIndex) {
+        if(m_readCancellationToken.stop_requested()) {
+            return tracks;
+        }
+
+        Track subTrack{filepath, subIndex, m_metadataStore};
+        if(loadedReader.reader->readTrack(source, subTrack)) {
+            subTrack.setMetadataWasRead(true);
+            subTrack.generateHash();
+            tracks.push_back(std::move(subTrack));
+        }
+    }
+
+    return tracks;
+}
+
 TrackList LibraryTrackResolver::readTracks(const QString& filepath)
 {
     if(!m_state->mayRun()) {

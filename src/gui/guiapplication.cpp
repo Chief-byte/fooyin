@@ -128,6 +128,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFileOpenEvent>
 #include <QGuiApplication>
 #include <QImageReader>
 #include <QInputDialog>
@@ -727,6 +728,13 @@ bool GuiApplication::eventFilter(QObject* watched, QEvent* event)
 
     if(watched == qApp) {
         switch(event->type()) {
+            case QEvent::FileOpen: {
+                const auto* openEvent = static_cast<QFileOpenEvent*>(event);
+                if(const QUrl url = openEvent->url(); url.isValid()) {
+                    openFiles({url}, FileOpenAction::Default);
+                }
+                break;
+            }
             case QEvent::ApplicationFontChange:
                 handleSystemThemeChanged();
                 break;

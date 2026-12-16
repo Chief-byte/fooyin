@@ -465,7 +465,16 @@ bool LibraryScanSession::scanFiles(const TrackList& libraryTracks, const QList<Q
             }
             if(!url.isLocalFile() && url.isValid() && !url.isEmpty()) {
                 m_state.fileDiscovered(url.toString());
-                result.tracksScanned.push_back(resolver.readUrlTrack(Track{url.toString(), m_metadataStore}));
+                const QString urlString = url.toString();
+                if(Track::isVirtualPath(urlString) && !Track::isRemotePath(urlString)) {
+                    TrackList schemeTracks = resolver.readSchemeTracks(urlString);
+                    result.tracksScanned.insert(result.tracksScanned.end(),
+                                                std::make_move_iterator(schemeTracks.begin()),
+                                                std::make_move_iterator(schemeTracks.end()));
+                }
+                else {
+                    result.tracksScanned.push_back(resolver.readUrlTrack(Track{urlString, m_metadataStore}));
+                }
             }
         }
     }

@@ -28,6 +28,13 @@
 #include <cdio/paranoia/paranoia.h>
 #include <cdio/read.h>
 
+#ifdef Q_OS_MACOS
+#include <sys/mount.h>
+
+#include <QFileInfo>
+#include <QProcess>
+#endif
+
 #include <atomic>
 #include <cerrno>
 #include <optional>
@@ -40,6 +47,56 @@ constexpr auto ParanoidRetries   = 20;
 
 namespace Fooyin::Cdda {
 namespace {
+#ifdef Q_OS_MACOS
+bool isMountedAudioCd(const QString& diskDevice)
+{
+    const QByteArray disk = diskDevice.toLocal8Bit();
+    struct statfs* mounts{nullptr};
+    const int mountCount = getmntinfo(&mounts, MNT_NOWAIT);
+    for(int i{0}; i < mountCount; ++i) {
+        const QString fsType = QString::fromLocal8Bit(mounts[i].f_fstypename);
+        if(fsType != u"cddafs"_s) {
+            continue;
+        }
+        const QByteArray source{mounts[i].f_mntfromname};
+        if(source == disk || source.startsWith(disk + 's')) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// macOS auto-mounts audio CDs as a read-only cddafs volume, which keeps the
+// block device busy and makes libcdio fail to open it. Unmount that volume so
+// the raw device can be accessed for playback and ripping.
+bool unmountAudioCdVolume(const QString& device)
+{
+    const QFileInfo info{device};
+    QString diskName = info.fileName();
+    if(diskName.startsWith(u"rdisk"_s)) {
+        diskName.remove(0, 1);
+    }
+    if(!diskName.startsWith(u"disk"_s)) {
+        return false;
+    }
+
+    const QString diskDevice = u"/dev/"_s + diskName;
+    if(!isMountedAudioCd(diskDevice)) {
+        return false;
+    }
+
+    QProcess unmount;
+    unmount.start(u"/usr/sbin/diskutil"_s, {u"unmount"_s, diskDevice});
+    if(!unmount.waitForFinished(5000)) {
+        unmount.kill();
+        unmount.waitForFinished(1000);
+        return false;
+    }
+
+    return unmount.exitStatus() == QProcess::NormalExit && unmount.exitCode() == 0;
+}
+#endif
+
 enum class CddaError : int
 {
     PermissionDeniedIoctl = -102,
@@ -273,6 +330,12 @@ std::expected<CdDriveBackend::OpenedDrive, CdError> LibcdioDriveBackend::open(co
     const QByteArray device = driveId.toLocal8Bit();
     errno                   = 0;
     CdIo_t* cdio            = cdio_open(device.constData(), DRIVER_UNKNOWN);
+#ifdef Q_OS_MACOS
+    if(!cdio && unmountAudioCdVolume(driveId)) {
+        errno = 0;
+        cdio  = cdio_open(device.constData(), DRIVER_UNKNOWN);
+    }
+#endif
     if(!cdio) {
         const int platformError = errno;
         if(platformError == EACCES || platformError == EPERM) {
