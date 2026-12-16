@@ -1,0 +1,6 @@
+---
+name: fooyin unit tests
+discover: bash .circleci/gtest-tests.sh discover
+run: bash .circleci/gtest-tests.sh run << outputs.junit-directory >> << test.atoms >>
+outputs:
+  junit-directory: test-results

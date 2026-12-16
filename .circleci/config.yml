@@ -1,0 +1,55 @@
+version: 2.1
+
+jobs:
+  build-and-test:
+    docker:
+      - image: cimg/base:stable
+    resource_class: medium.gen2
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: |
+            # Repository's own Ubuntu dependency setup (Qt 6, TagLib, FFmpeg,
+            # ICU, libarchive, audio backends, CMake/Ninja, GTest headers).
+            ./ci/ubuntu-depends.sh
+
+            # Build and install GoogleTest from the package sources, as the
+            # repository's Linux CI workflow does. Some distributions already
+            # ship prebuilt libraries, hence the directory check.
+            gtest_src=/usr/src/googletest
+            [ -d "$gtest_src" ] || gtest_src=/usr/src/gtest
+            if [ -d "$gtest_src" ]; then
+              cmake -S "$gtest_src" -B /tmp/googletest-build
+              cmake --build /tmp/googletest-build -j"$(nproc)"
+              sudo cmake --install /tmp/googletest-build
+            fi
+      - run:
+          name: Build
+          command: |
+            # The repository's Ubuntu build script (CMake + Ninja + tests).
+            # medium.gen2 has 2 vCPUs / 4 GB RAM, so cap parallel jobs.
+            CMAKE_BUILD_PARALLEL_LEVEL=2 BUILD_CCACHE=OFF BUILD_PCH=OFF ./ci/ubuntu-build.sh
+      - run:
+          name: Test
+          command: |
+            circleci testsuite run "fooyin unit tests"
+      - store_test_results:
+          path: test-results
+      - run:
+          name: Lint (clang-format)
+          command: |
+            sudo apt-get update
+            sudo apt-get install --yes python3-pip
+            python3 -m pip install --user --break-system-packages --no-cache-dir clang-format==22.1.8
+            export PATH="$HOME/.local/bin:$PATH"
+            clang-format --version
+            find src include tests -type f \
+              \( -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' \
+                 -o -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' \) \
+              -print0 | xargs -0 clang-format --dry-run --Werror
+
+workflows:
+  main:
+    jobs:
+      - build-and-test
