@@ -21,10 +21,14 @@
 
 #include "cddatoc.h"
 #include "cddaurl.h"
+#include "pcmendian.h"
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <condition_variable>
+#include <cstring>
+#include <functional>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -54,6 +58,7 @@ struct BackendState
     int cancelCalls{0};
     std::vector<std::pair<int, int>> reads;
     std::vector<int> readSpeeds;
+    std::function<QByteArray(int, int)> pcmFactory;
 
     std::mutex mutex;
     std::condition_variable condition;
@@ -96,6 +101,9 @@ public:
         }
         if(m_state->returnInvalidBuffer) {
             return CdSectorRead{.pcm = QByteArray(BytesPerSector, '\0'), .sectorsRead = count};
+        }
+        if(m_state->pcmFactory) {
+            return CdSectorRead{.pcm = m_state->pcmFactory(firstSector, count), .sectorsRead = count};
         }
 
         QByteArray pcm;
@@ -173,6 +181,37 @@ public:
     }
 };
 
+QByteArray sinePcm(int firstSector, int count)
+{
+    constexpr double Pi = 3.14159265358979323846;
+    QByteArray pcm(static_cast<qsizetype>(count) * BytesPerSector, Qt::Uninitialized);
+    char* out = pcm.data();
+
+    for(int sector{firstSector}; sector < firstSector + count; ++sector) {
+        for(int frame{0}; frame < FramesPerSector; ++frame) {
+            const auto absoluteFrame = (static_cast<uint64_t>(sector) * FramesPerSector) + static_cast<uint64_t>(frame);
+            const double seconds     = static_cast<double>(absoluteFrame) / 44100.0;
+            const auto value
+                = static_cast<int16_t>(std::lround(12000.0 * std::sin(2.0 * Pi * 440.0 * seconds)));
+            for(int channel{0}; channel < 2; ++channel) {
+                std::memcpy(out, &value, sizeof(value));
+                out += sizeof(value);
+            }
+        }
+    }
+
+    return pcm;
+}
+
+QByteArray expectedPcm(int firstSector, int count, bool byteSwapped)
+{
+    QByteArray pcm = sinePcm(firstSector, count);
+    if(byteSwapped) {
+        swapPcmBytes(pcm);
+    }
+    return pcm;
+}
+
 struct DecoderFixture
 {
     DecoderFixture()
@@ -233,8 +272,8 @@ TEST(CddaDecoderTest, BuffersPartialReadsAndStopsAtTrackBoundary)
     EXPECT_EQ(1000, first.buffer.byteCount());
     EXPECT_EQ(0, first.buffer.startTime());
     EXPECT_EQ(2, fixture.state->openCalls);
-    ASSERT_EQ(1, fixture.state->reads.size());
-    EXPECT_EQ(std::pair(2, 1), fixture.state->reads.front());
+    ASSERT_FALSE(fixture.state->reads.empty());
+    EXPECT_EQ(std::pair(2, 1), fixture.state->reads.back());
     EXPECT_EQ(std::byte{2}, first.buffer.constData().front());
 
     auto second = fixture.decoder.readAudio(2000);
@@ -267,7 +306,7 @@ TEST(CddaDecoderTest, SeeksAtSectorGranularityAndClampsToTrackEnd)
     ASSERT_EQ(AudioDecoder::ReadStatus::DecodedAudio, result.status);
     EXPECT_EQ(1000, result.buffer.startTime());
     ASSERT_FALSE(fixture.state->reads.empty());
-    EXPECT_EQ(80, fixture.state->reads.front().first);
+    EXPECT_EQ(80, fixture.state->reads.back().first);
 
     fixture.decoder.seek(999999);
     EXPECT_EQ(AudioDecoder::ReadStatus::EndOfStream, fixture.decoder.readAudio(4096).status);
@@ -387,5 +426,38 @@ TEST(CddaDecoderTest, PropagatesExtractionWarningsOnce)
     ASSERT_FALSE(warnings.isEmpty());
     EXPECT_TRUE(std::ranges::any_of(warnings, [](const QString& warning) { return warning.contains(u"silence"_s); }));
     EXPECT_TRUE(decoder.takeWarnings().isEmpty());
+}
+TEST(CddaDecoderTest, AutoDetectsAndCorrectsByteSwappedDiscAudio)
+{
+    DecoderFixture fixture;
+    fixture.state->pcmFactory = [](int firstSector, int count) { return expectedPcm(firstSector, count, true); };
+    ASSERT_TRUE(fixture.init(0));
+
+    const QByteArray expected = expectedPcm(2, 2, false).left(4096);
+    auto result               = fixture.decoder.readAudio(4096);
+    ASSERT_EQ(AudioDecoder::ReadStatus::DecodedAudio, result.status);
+    ASSERT_EQ(expected.size(), result.buffer.byteCount());
+    EXPECT_EQ(0, std::memcmp(result.buffer.constData().data(), expected.constData(), expected.size()));
+
+    const auto cached = fixture.manager->pcmByteSwap(fixture.discId, u"drive-a"_s);
+    ASSERT_TRUE(cached.has_value());
+    EXPECT_TRUE(*cached);
+}
+
+TEST(CddaDecoderTest, PreservesNativeEndianDiscAudio)
+{
+    DecoderFixture fixture;
+    fixture.state->pcmFactory = [](int firstSector, int count) { return expectedPcm(firstSector, count, false); };
+    ASSERT_TRUE(fixture.init(0));
+
+    const QByteArray expected = expectedPcm(2, 2, false).left(4096);
+    auto result               = fixture.decoder.readAudio(4096);
+    ASSERT_EQ(AudioDecoder::ReadStatus::DecodedAudio, result.status);
+    ASSERT_EQ(expected.size(), result.buffer.byteCount());
+    EXPECT_EQ(0, std::memcmp(result.buffer.constData().data(), expected.constData(), expected.size()));
+
+    const auto cached = fixture.manager->pcmByteSwap(fixture.discId, u"drive-a"_s);
+    ASSERT_TRUE(cached.has_value());
+    EXPECT_FALSE(*cached);
 }
 } // namespace Fooyin::Cdda

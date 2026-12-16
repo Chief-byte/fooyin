@@ -24,6 +24,8 @@ brew install \
     libopenmpt \
     game-music-emu \
     libarchive \
+    libcdio \
+    libcdio-paranoia \
     libsndfile \
     libebur128 \
     sound-touch \

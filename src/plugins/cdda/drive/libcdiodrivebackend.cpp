@@ -565,6 +565,12 @@ std::expected<void, CdError> LibcdioDriveSession::ensureParanoiaDrive()
             cdioError(DRIVER_OP_ERROR, tr("Failed to initialise secure CD extraction for %1").arg(m_device), detail)};
     }
 
+    // Fooyin probes the PCM byte order from the actual audio content. Disable
+    // cd-paranoia's drive-level heuristic so raw playback and secure extraction
+    // expose the same raw bytes to the decoder's endianness correction.
+    drive->b_swap_bytes = false;
+    drive->bigendianp   = 0;
+
     // The cdda drive owns the CdIo handle after successfully identifying
     m_cdio = nullptr;
 

@@ -22,6 +22,7 @@
 #include "cddapregap.h"
 #include "cddatoc.h"
 #include "cddaurl.h"
+#include "pcmendian.h"
 
 #include <QLoggingCategory>
 
@@ -50,6 +51,8 @@ CddaDecoder::CddaDecoder(std::shared_ptr<CdDriveManager> driveManager,
     , m_initialised{false}
     , m_readFailed{false}
     , m_forConversion{false}
+    , m_pcmEndianResolved{false}
+    , m_swapPcm{false}
     , m_readOffsetFrames{0}
 { }
 
@@ -126,7 +129,9 @@ std::optional<AudioFormat> CddaDecoder::init(const AudioSource& source, const Tr
     m_nextLogicalFrame = 0;
     m_consumedFrames   = 0;
     m_forConversion    = options.testFlag(ForConversion);
-    m_initialised      = true;
+    m_pcmEndianResolved = false;
+    m_swapPcm           = false;
+    m_initialised       = true;
 
     return m_format;
 }
@@ -145,10 +150,12 @@ void CddaDecoder::stop()
     m_consumedFrames   = 0;
     m_buffer.clear();
     m_bufferPosition   = 0;
-    m_initialised      = false;
-    m_readFailed       = false;
-    m_forConversion    = false;
-    m_readOffsetFrames = 0;
+    m_initialised       = false;
+    m_readFailed        = false;
+    m_forConversion     = false;
+    m_pcmEndianResolved = false;
+    m_swapPcm           = false;
+    m_readOffsetFrames  = 0;
 }
 
 void CddaDecoder::seek(uint64_t pos)
@@ -243,6 +250,9 @@ AudioDecoder::ReadResult CddaDecoder::readAudio(size_t bytes)
                 setReadError(read.error());
                 break;
             }
+            if(m_swapPcm) {
+                swapPcmBytes(read->pcm);
+            }
 
             m_nextLogicalFrame += static_cast<uint64_t>(read->framesRead);
             m_buffer         = std::move(read->pcm);
@@ -258,6 +268,9 @@ AudioDecoder::ReadResult CddaDecoder::readAudio(size_t bytes)
         if(!read) {
             setReadError(read.error());
             break;
+        }
+        if(m_swapPcm) {
+            swapPcmBytes(read->pcm);
         }
 
         if(const auto valid = validateSectorRead(*read, count); !valid) {
@@ -397,7 +410,36 @@ bool CddaDecoder::acquireLease()
         m_activeSession = m_lease->session();
     }
 
+    resolvePcmEndianness();
+
     return true;
+}
+
+void CddaDecoder::resolvePcmEndianness()
+{
+    if(m_pcmEndianResolved || !m_lease) {
+        return;
+    }
+    m_pcmEndianResolved = true;
+
+    const QString& driveId = m_lease->drive().id;
+    if(const auto cached = m_driveManager->pcmByteSwap(m_discId, driveId)) {
+        m_swapPcm = *cached;
+        qCDebug(CDDA_DECODER) << "Using cached audio CD PCM byte order:"
+                              << (m_swapPcm ? u"byte-swapped"_s : u"native"_s) << "drive=" << driveId;
+        return;
+    }
+
+    const PcmEndianDetection detection = detectDiscPcmEndianness(
+        *m_lease->session(), m_toc, [this] { return abortToken().stop_requested(); });
+    m_swapPcm = detection.endianness == PcmEndianness::ByteSwapped;
+    m_driveManager->setPcmByteSwap(m_discId, driveId, m_swapPcm);
+
+    qCDebug(CDDA_DECODER) << "Audio CD PCM byte-order probe:"
+                          << "endianness=" << (m_swapPcm ? u"byte-swapped"_s : u"native"_s)
+                          << "confident=" << detection.confident << "signalFrames=" << detection.analysis.frames
+                          << "nativeScore=" << detection.analysis.nativeDifference
+                          << "swappedScore=" << detection.analysis.swappedDifference << "drive=" << driveId;
 }
 
 void CddaDecoder::releaseLease()

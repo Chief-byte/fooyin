@@ -50,6 +50,7 @@ public:
     std::mutex m_mutex;
     std::unordered_map<QString, CdDriveObservation> m_cache;
     std::unordered_map<QString, QString> m_preferredDrives;
+    std::unordered_map<QString, bool> m_pcmByteSwap;
     std::chrono::steady_clock::time_point m_lastRefresh;
     uint64_t m_nextGeneration{1};
     bool m_cacheValid{false};
@@ -634,5 +635,22 @@ void CdDriveManager::invalidateAll()
     const std::scoped_lock lock{p->m_mutex};
     p->m_cache.clear();
     p->m_cacheValid = false;
+    p->m_pcmByteSwap.clear();
+}
+
+std::optional<bool> CdDriveManager::pcmByteSwap(const QString& discId, const QString& driveId) const
+{
+    const std::scoped_lock lock{p->m_mutex};
+    const QString key = discId + QChar{0x1F} + driveId;
+    if(const auto it = p->m_pcmByteSwap.find(key); it != p->m_pcmByteSwap.cend()) {
+        return it->second;
+    }
+    return {};
+}
+
+void CdDriveManager::setPcmByteSwap(const QString& discId, const QString& driveId, bool byteSwap)
+{
+    const std::scoped_lock lock{p->m_mutex};
+    p->m_pcmByteSwap.insert_or_assign(discId + QChar{0x1F} + driveId, byteSwap);
 }
 } // namespace Fooyin::Cdda

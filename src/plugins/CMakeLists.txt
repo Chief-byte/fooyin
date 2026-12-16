@@ -82,10 +82,13 @@ if(BUILD_ALSA)
     list(APPEND FOOYIN_DEFAULT_PLUGINS alsa)
 endif()
 
+if(UNIX)
+    list(APPEND FOOYIN_DEFAULT_PLUGINS cdda)
+endif()
+
 if(UNIX AND NOT APPLE)
     list(
         APPEND FOOYIN_DEFAULT_PLUGINS
-        cdda
         jack
         mpris
         notify
@@ -114,15 +117,17 @@ elseif("alsa" IN_LIST FOOYIN_RESOLVED_PLUGINS)
     message(STATUS "BUILD_ALSA=OFF; skipping alsa plugin.")
 endif()
 
-if(UNIX AND NOT APPLE)
+if(UNIX)
     fooyin_add_selected_plugin(cdda)
+elseif("cdda" IN_LIST FOOYIN_RESOLVED_PLUGINS)
+    message(STATUS "cdda plugin is only available on Unix platforms; skipping.")
+endif()
+
+if(UNIX AND NOT APPLE)
     fooyin_add_selected_plugin(jack)
     fooyin_add_selected_plugin(mpris)
     fooyin_add_selected_plugin(notify)
 else()
-    if("cdda" IN_LIST FOOYIN_RESOLVED_PLUGINS)
-        message(STATUS "cdda plugin is only available on Unix platforms other than macOS; skipping.")
-    endif()
     if("jack" IN_LIST FOOYIN_RESOLVED_PLUGINS)
         message(STATUS "jack plugin is only available on Unix platforms other than macOS; skipping.")
     endif()

@@ -8,8 +8,8 @@ export CC=$(brew --prefix llvm)/bin/clang
 export CXX=$(brew --prefix llvm)/bin/clang++
 export CXXFLAGS="-fexperimental-library"
 export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH"
-export CMAKE_PREFIX_PATH="$(brew --prefix qt);$(brew --prefix icu4c@78)"
-export PKG_CONFIG_PATH="$(brew --prefix libarchive)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+export CMAKE_PREFIX_PATH="$(brew --prefix qt);$(brew --prefix icu4c@78);$(brew --prefix libcdio);$(brew --prefix libcdio-paranoia)"
+export PKG_CONFIG_PATH="$(brew --prefix libarchive)/lib/pkgconfig:$(brew --prefix libcdio)/lib/pkgconfig:$(brew --prefix libcdio-paranoia)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
 BUILD_CCACHE="${BUILD_CCACHE:-ON}"
 BUILD_PCH="${BUILD_PCH:-OFF}"
 
@@ -32,5 +32,18 @@ fi
 cd build
 cpack -G DragNDrop
 
-mkdir ../dmg
+mkdir -p ../dmg
 mv ./*.dmg ../dmg
+
+# Verify the packaged app is fully self-contained, then also provide a zip
+# containing only fooyin.app for easy local testing.
+DMG_FILE=$(find ../dmg -maxdepth 1 -name '*.dmg' -print -quit)
+MOUNT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/fooyin-dmg.XXXXXX")
+cleanup() {
+  hdiutil detach "${MOUNT_DIR}" -quiet || true
+  rmdir "${MOUNT_DIR}" 2>/dev/null || true
+}
+trap cleanup EXIT
+hdiutil attach "${DMG_FILE}" -nobrowse -readonly -noverify -mountpoint "${MOUNT_DIR}"
+"${FOOYIN_DIR}/ci/macos-verify-portable.sh" "${MOUNT_DIR}/fooyin.app"
+ditto -c -k --sequesterRsrc --keepParent "${MOUNT_DIR}/fooyin.app" "../dmg/fooyin-macos-portable.zip"

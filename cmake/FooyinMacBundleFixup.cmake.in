@@ -80,3 +80,12 @@ execute_process(
 if(NOT icu_i18n_fixup_result EQUAL 0)
     message(FATAL_ERROR "Failed to fix up ${ICU_I18N_BUNDLE_NAME}")
 endif()
+
+execute_process(
+    COMMAND /usr/bin/codesign --force --deep --sign - "${APP_BUNDLE_DIR}"
+    RESULT_VARIABLE codesign_result
+    ERROR_VARIABLE codesign_error
+)
+if(NOT codesign_result EQUAL 0)
+    message(FATAL_ERROR "Failed to ad-hoc sign ${APP_BUNDLE_DIR}: ${codesign_error}")
+endif()

@@ -63,6 +63,7 @@ protected:
 private:
     [[nodiscard]] bool acquireLease();
     void releaseLease();
+    void resolvePcmEndianness();
     void setReadError(CdError error);
     [[nodiscard]] uint64_t currentTimestamp() const;
 
@@ -91,6 +92,8 @@ private:
     bool m_initialised;
     bool m_readFailed;
     bool m_forConversion;
+    bool m_pcmEndianResolved;
+    bool m_swapPcm;
     int m_readOffsetFrames;
 };
 } // namespace Fooyin::Cdda

@@ -229,6 +229,15 @@ if(TARGET cdda)
         ${CMAKE_SOURCE_DIR}/src/plugins/cdda/cddatoc.cpp
         ${CMAKE_SOURCE_DIR}/src/plugins/cdda/cddaurl.cpp
         ${CMAKE_SOURCE_DIR}/src/plugins/cdda/drive/cddrivebackend.cpp
+        ${CMAKE_SOURCE_DIR}/src/plugins/cdda/pcmendian.cpp
     )
     target_include_directories(test_cddadecoder PRIVATE ${CMAKE_SOURCE_DIR}/src/plugins/cdda)
+
+    fooyin_add_test(
+        test_cddapcmendian
+        plugins/cdda/pcmendiantest.cpp
+        ${CMAKE_SOURCE_DIR}/src/plugins/cdda/pcmendian.cpp
+        ${CMAKE_SOURCE_DIR}/src/plugins/cdda/drive/cddrivebackend.cpp
+    )
+    target_include_directories(test_cddapcmendian PRIVATE ${CMAKE_SOURCE_DIR}/src/plugins/cdda)
 endif()

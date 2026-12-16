@@ -1,5 +1,5 @@
-if(NOT UNIX OR APPLE)
-    message(STATUS "Audio CD plugin is currently only available on Linux; skipping.")
+if(NOT UNIX)
+    message(STATUS "Audio CD plugin requires a Unix platform; skipping.")
     return()
 endif()
 
@@ -46,6 +46,8 @@ create_fooyin_plugin_internal(
         drive/libcdiodrivebackend.h
         openaudiocddialog.cpp
         openaudiocddialog.h
+        pcmendian.cpp
+        pcmendian.h
         ripaudiocddialog.cpp
         ripaudiocddialog.h
 )

@@ -110,6 +110,10 @@ public:
     void invalidateDrive(const QString& driveId);
     void invalidateAll();
 
+    //! Cached result of PCM byte-order detection for a disc/drive pair.
+    [[nodiscard]] std::optional<bool> pcmByteSwap(const QString& discId, const QString& driveId) const;
+    void setPcmByteSwap(const QString& discId, const QString& driveId, bool byteSwap);
+
 private:
     std::unique_ptr<CdDriveManagerPrivate> p;
 };

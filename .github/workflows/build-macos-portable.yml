@@ -1,0 +1,21 @@
+name: Build macOS Portable
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - macos-cdda-portable
+    paths-ignore:
+      - '*.md'
+      - 'data/translations/**'
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  macos:
+    name: Build macOS Portable
+    uses: ./.github/workflows/build-macos.yml
+    with:
+      version_suffix: -cdda-portable
